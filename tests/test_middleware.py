@@ -1992,7 +1992,7 @@ class TestDjangoAPIGuardCoverage:
         )
         middleware = self._make_middleware(config)
         assert middleware.agent_handler is None
-        assert middleware.agent_stats == {"enabled": False}
+        assert middleware.agent_stats == {"enabled": False, "degraded": False}
 
     def test_agent_stats_returns_enabled_with_agent_handler_stats(self) -> None:
         config = SecurityConfig[SyncGuardRequest](

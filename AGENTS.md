@@ -138,7 +138,7 @@ Run all of these before committing:
 uv run ruff format .
 uv run ruff check .
 uv run mypy .
-uv run vulture vulture_whitelist.py
+uv run vulture
 ```
 
 - `make lint` - Run all linters in Docker (ruff, mypy)

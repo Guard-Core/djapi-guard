@@ -126,3 +126,7 @@ request_id  # type: ignore  # pragma: no cover
 attack_detected  # type: ignore  # pragma: no cover
 penetration_attempt  # type: ignore  # pragma: no cover
 intrusion_attempt  # type: ignore  # pragma: no cover
+
+# Django calls a system check by keyword, check(app_configs=app_configs, databases=databases)
+# (django/core/checks/registry.py:89), so check_declared_path_params keeps the name it ignores
+app_configs

@@ -325,8 +325,8 @@ class DjangoAPIGuard(DecoratorRulesMixin):
         self,
         request: HttpRequest,
         view_func: object,
-        view_args: tuple[object, ...],
-        view_kwargs: dict[str, object],
+        _view_args: tuple[object, ...],
+        _view_kwargs: dict[str, object],
     ) -> HttpResponseBase | None:
         """Django has chosen the urlconf the view comes from. A middleware placed
         after this one that set `request.urlconf` made the guard resolve the route

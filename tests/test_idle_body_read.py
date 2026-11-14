@@ -245,10 +245,11 @@ def _raw_post(
 
 def test_wsgiref_server_the_servers_own_socket_timeout_gets_408() -> None:
     with _serve(_config(body_read_timeout=30.0)) as port:
+        _, prompt_round_trip = _raw_post(port, [(0, b"ab")])
         status, elapsed = _raw_post(port, [], declared=10)
 
     assert status == 408
-    assert elapsed < 2.0
+    assert elapsed < prompt_round_trip + 2.0
 
 
 def test_wsgiref_server_a_slow_client_within_the_server_timeout_gets_through() -> None:

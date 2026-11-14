@@ -130,3 +130,8 @@ intrusion_attempt  # type: ignore  # pragma: no cover
 # Django calls a system check by keyword, check(app_configs=app_configs, databases=databases)
 # (django/core/checks/registry.py:89), so check_declared_path_params keeps the name it ignores
 app_configs
+
+# process_view is a documented middleware hook (README.md:934): Django calls it by position
+# (django/core/handlers/base.py:185-187), and a subclass may pass Django's names by keyword
+view_args
+view_kwargs

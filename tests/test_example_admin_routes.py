@@ -14,6 +14,7 @@ from guard_core.sync.handlers.ratelimit_handler import RateLimitManager
 from guard_core.sync.protocols.request_protocol import SyncGuardRequest
 
 from djangoapi_guard import SecurityConfig
+from tests.offline_cloud_ranges import load_offline_cloud_ranges
 from tests.redis_isolation import REDIS_PREFIX, REDIS_URL
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -48,6 +49,7 @@ def _load_example(
     for loaded in [m for m in sys.modules if m.split(".")[0] in (project, app_package)]:
         monkeypatch.delitem(sys.modules, loaded)
     config = importlib.import_module(f"{project}.settings").GUARD_SECURITY_CONFIG
+    load_offline_cloud_ranges(config)
     return config, f"{project}.urls"
 
 

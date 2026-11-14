@@ -10,6 +10,7 @@ from django.urls.resolvers import RoutePattern
 from guard_core.sync.protocols.request_protocol import SyncGuardRequest
 
 from djangoapi_guard import SecurityConfig
+from tests.offline_cloud_ranges import load_offline_cloud_ranges
 from tests.redis_isolation import REDIS_PREFIX, REDIS_URL
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -91,6 +92,7 @@ def _load_example(
     ]:
         monkeypatch.delitem(sys.modules, loaded)
     config = importlib.import_module(f"{project}.settings").GUARD_SECURITY_CONFIG
+    load_offline_cloud_ranges(config)
     config.enable_ip_banning = False
     config.rate_limit = 100000
     return config, f"{project}.urls"

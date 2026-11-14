@@ -27,6 +27,7 @@ from redis import Redis as SyncRedis
 from djangoapi_guard import SecurityDecorator
 from djangoapi_guard.adapters import DjangoGuardRequest, DjangoGuardResponse
 from djangoapi_guard.middleware import DjangoAPIGuard
+from tests.offline_cloud_ranges import load_offline_cloud_ranges
 from tests.redis_isolation import REDIS_URL
 
 
@@ -668,6 +669,7 @@ class TestDjangoAPIGuard:
         cloud_handler_for(config, bind=True)
         middleware = self._make_middleware(config)
         factory = RequestFactory()
+        load_offline_cloud_ranges(config)
 
         with patch.object(cloud_handler_for(config), "is_cloud_ip", return_value=True):
             request = factory.get("/")

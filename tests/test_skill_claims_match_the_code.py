@@ -68,7 +68,7 @@ def test_redis_and_agent_are_built_with_the_middleware_and_connected_later(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     handler = Mock()
-    monkeypatch.setattr("guard_agent.SyncGuardAgentHandler", lambda cfg: handler)
+    monkeypatch.setattr("guard_agent.SyncGuardAgentHandler", lambda _cfg: handler)
     monkeypatch.setattr("atexit.register", lambda *args: None)
     guard_config = config(
         enable_redis=True,

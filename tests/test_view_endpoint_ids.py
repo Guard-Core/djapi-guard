@@ -12,7 +12,7 @@ from tests.wsgi_sweep_support import config, served
 PEER = "203.0.113.9"
 
 
-def show(request: HttpRequest, tag: str = "") -> HttpResponse:
+def show(request: HttpRequest, **_variant: str) -> HttpResponse:
     return HttpResponse(str(request.__dict__["guard_endpoint_id"]))
 
 

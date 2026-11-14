@@ -17,16 +17,18 @@ URLCONF_SETTING_MIDDLEWARE = frozenset(
 )
 
 
+def _report_kind_and_id(config: object) -> tuple[type[Error] | type[Warning], str]:
+    if getattr(config, "fail_on_misconfiguration", True) is False:
+        return Warning, "djangoapi_guard.W002"
+    return Error, "djangoapi_guard.E002"
+
+
 def check_urlconf_middleware_before_the_guard(**kwargs: object) -> list[CheckMessage]:
     middleware = list(getattr(settings, "MIDDLEWARE", None) or [])
     if GUARD_MIDDLEWARE not in middleware:
         return []
-    config = getattr(settings, "GUARD_SECURITY_CONFIG", None)
-    warn_only = getattr(config, "fail_on_misconfiguration", True) is False
-    report, identifier = (
-        (Warning, "djangoapi_guard.W002")
-        if warn_only
-        else (Error, "djangoapi_guard.E002")
+    report, identifier = _report_kind_and_id(
+        getattr(settings, "GUARD_SECURITY_CONFIG", None)
     )
     after_the_guard = middleware[middleware.index(GUARD_MIDDLEWARE) + 1 :]
     return [

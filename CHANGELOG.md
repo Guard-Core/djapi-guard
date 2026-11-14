@@ -6,6 +6,12 @@ ___
 Unreleased
 ----------
 
+- **Added** - **`manage.py check` flags a urlconf-setting middleware listed after `DjangoAPIGuard`.** With `"djangoapi_guard"` in `INSTALLED_APPS`, the check `djangoapi_guard.E002` (`W002` when `fail_on_misconfiguration=False`) names django-hosts' `HostsRequestMiddleware`, django-subdomains' `SubdomainURLRoutingMiddleware` and the django-tenants tenant middleware when `MIDDLEWARE` lists them after the guard, and says to move them before it. A middleware of your own that sets `request.urlconf` is still caught at the first request.
+
+- **Changed** - **An agent that fails to initialize behaves as in fastapi-guard (release note, behavior change).** A failure now fires the `on_error` hook with the stage `agent_init`, sets `agent_degraded` and shows `"degraded": true` in `agent_stats`, and `agent_strict=True` raises it instead of logging. An unusable agent configuration used to log a warning and continue; it now takes the same path. A missing package logs the install hint `pip install "djapi-guard[agent]"`. `agent_stats` carries a `degraded` key in every state.
+
+- **Changed** - **`djapi-guard[agent]` is in the README's extras table and the install hint reads `pip install "djapi-guard[agent]"`.** The row was missing from the table, and the hint said `pip install guard-agent`.
+
 - **Fixed** - **A view that is a `functools.partial` or a callable object no longer fails every request (release note, behavior change).** The per-endpoint id came from `__qualname__`, which neither has. A callable the engine stamped keeps the engine's id, an unstamped one is named after its type and its route, and a plain function or a class based view keeps its `module.qualname`.
 
 - **Fixed** - **The guard owns its request state (release note, behavior change).** The engine read `client_ip` from the Django request, so a middleware listed before the guard that set `request.client_ip` replaced the client address the guard checked (a blacklisted client passed). The engine now reads a state object the adapter keeps; the values it holds are still set on the request, so `request.guard_route_id` and the other `guard_*` attributes read as before, but an attribute another middleware set first is ignored. The unused `_guard_client_ip` and `_guard_route_config` request attributes are gone.

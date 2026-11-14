@@ -13,7 +13,7 @@ from unittest.mock import Mock
 
 import pytest
 
-import djangoapi_guard.middleware as middleware_module
+import djangoapi_guard._agent_exit as exit_module
 from tests.agent_loop import close_the_agent_event_loop
 
 _CHILD = textwrap.dedent(
@@ -37,9 +37,9 @@ _CHILD = textwrap.dedent(
     django.setup()
     from django.http import HttpResponse
     from django.test import RequestFactory
-    import djangoapi_guard.middleware as middleware_module
+    import djangoapi_guard._agent_exit as exit_module
     from djangoapi_guard.middleware import DjangoAPIGuard
-    middleware_module._AGENT_EXIT_WAIT_SECONDS = float(sys.argv[2])
+    exit_module._AGENT_EXIT_WAIT_SECONDS = float(sys.argv[2])
     middleware = DjangoAPIGuard(lambda request: HttpResponse("ok"))
     factory = RequestFactory()
     for query in ("", "?q=<script>alert(1)</script>", ""):
@@ -155,16 +155,16 @@ def test_a_handler_is_registered_for_exit_once(
 ) -> None:
     calls: list[object] = []
     monkeypatch.setattr(
-        middleware_module.atexit, "register", lambda *args: calls.append(args)
+        exit_module.atexit, "register", lambda *args: calls.append(args)
     )
     handler = Mock()
-    logger = middleware_module.logging.getLogger("t")
+    logger = exit_module.logging.getLogger("t")
 
     for _ in range(2):
-        middleware_module._stop_agent_at_exit(handler, logger)
+        exit_module._stop_agent_at_exit(handler, logger)
 
     assert len(calls) == 1
-    middleware_module._agent_exit_registered.discard(id(handler))
+    exit_module._agent_exit_registered.discard(id(handler))
 
 
 def _running_handler() -> Mock:
@@ -180,7 +180,7 @@ def test_the_exit_hook_stops_the_agent_and_stays_quiet_when_it_finishes(
     handler = _running_handler()
 
     with caplog.at_level(logging.WARNING, logger="t"):
-        middleware_module._stop_agent_within(handler, 5.0, logging.getLogger("t"))
+        exit_module._stop_agent_within(handler, 5.0, logging.getLogger("t"))
 
     handler.stop.assert_called_once_with()
     assert caplog.records == []
@@ -193,7 +193,7 @@ def test_the_exit_hook_logs_a_stop_that_raises(
     handler.stop.side_effect = RuntimeError("endpoint gone")
 
     with caplog.at_level(logging.ERROR, logger="t"):
-        middleware_module._stop_agent_within(handler, 5.0, logging.getLogger("t"))
+        exit_module._stop_agent_within(handler, 5.0, logging.getLogger("t"))
 
     assert "did not stop cleanly at exit: endpoint gone" in caplog.text
 
@@ -207,7 +207,7 @@ def test_the_exit_hook_gives_up_on_a_stop_that_outlasts_the_bound(
 
     try:
         with caplog.at_level(logging.WARNING, logger="t"):
-            middleware_module._stop_agent_within(handler, 0.05, logging.getLogger("t"))
+            exit_module._stop_agent_within(handler, 0.05, logging.getLogger("t"))
     finally:
         release.set()
 
@@ -220,7 +220,7 @@ def test_the_exit_hook_skips_a_handler_whose_loop_thread_has_ended() -> None:
     handler._loop.is_closed.return_value = False
 
     started = time.perf_counter()
-    middleware_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
+    exit_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
 
     handler.stop.assert_not_called()
     assert time.perf_counter() - started < 1.0
@@ -231,7 +231,7 @@ def test_the_exit_hook_skips_a_handler_whose_loop_is_closed() -> None:
     handler._thread.is_alive.return_value = True
     handler._loop.is_closed.return_value = True
 
-    middleware_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
+    exit_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
 
     handler.stop.assert_not_called()
 
@@ -249,7 +249,7 @@ def test_a_handler_the_user_already_stopped_costs_the_exit_nothing() -> None:
         handler.stop()
 
         started = time.perf_counter()
-        middleware_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
+        exit_module._stop_agent_within(handler, 30.0, logging.getLogger("t"))
         elapsed = time.perf_counter() - started
     close_the_agent_event_loop()
 

@@ -16,8 +16,10 @@ Basic Logging
 -------------
 
 ```python
-GUARD_SECURITY_CONFIG = SecurityConfig(custom_log_file="/path/to/security.log")
+GUARD_SECURITY_CONFIG = SecurityConfig(custom_log_file="security.log")
 ```
+
+If the file cannot be created or opened (a read-only file system, a missing permission), the middleware logs a `Failed to create log file` warning at startup and keeps logging to the console only; it does not raise.
 
 ___
 

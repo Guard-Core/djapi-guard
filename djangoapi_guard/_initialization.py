@@ -1,3 +1,5 @@
+import logging
+
 from guard_core.models import SecurityConfig
 from guard_core.sync import apply_security_headers_settings
 from guard_core.sync.adapter_support import (
@@ -11,6 +13,7 @@ from guard_core.sync.core.responses import ErrorResponseFactory, ResponseContext
 from guard_core.sync.core.routing import RouteConfigResolver, RoutingContext
 from guard_core.sync.core.validation import RequestValidator, ValidationContext
 from guard_core.sync.handlers.security_headers_handler import security_headers_manager
+from guard_core.sync.protocols.agent_protocol import SyncAgentHandlerProtocol
 from guard_core.sync.protocols.request_protocol import SyncGuardRequest
 
 from djangoapi_guard._agent_exit import (
@@ -37,7 +40,17 @@ class InitializationMixin(DjangoGuardState):
             "pip install djapi-guard[agent]",
         )
         if self.agent_handler is not None:
-            _stop_agent_at_exit(self.agent_handler, self.logger)
+            self._register_agent_stop_at_exit(self.agent_handler, self.logger)
+
+    def _register_agent_stop_at_exit(
+        self, handler: SyncAgentHandlerProtocol, logger: logging.Logger
+    ) -> None:
+        # The agent is already running here, so a failed registration stops it.
+        try:
+            _stop_agent_at_exit(handler, logger)
+        except Exception:
+            handler.stop()
+            raise
 
     def _init_core_components(self) -> None:
         self.handler_initializer = HandlerInitializer(

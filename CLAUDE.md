@@ -71,7 +71,7 @@ All blocking checks respect `config.passive_mode`: when `True`, violations are l
 # Install dependencies with uv
 make install-dev
 
-# Run tests locally (needs Redis at localhost:6379, or set REDIS_URL)
+# Run tests locally (needs Redis at localhost:6538, or set REDIS_URL)
 make local-test
 
 # Start example application
@@ -268,7 +268,7 @@ addopts = "--cov=djangoapi_guard --cov-branch --cov-report=term-missing --ignore
 DJANGO_SETTINGS_MODULE = "tests.settings"
 ```
 
-Tests need a reachable Redis at `localhost:6379` (or set `REDIS_URL`).
+Tests need a reachable Redis at `localhost:6538` (or set `REDIS_URL`).
 
 ### Testing Patterns
 

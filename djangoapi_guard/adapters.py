@@ -329,13 +329,20 @@ class DjangoGuardResponse:
             return b""
         # a declared length within the cap is read to its end; any other stream
         # stops at the first chunk, so an endless stream never stalls the scan
-        declared = native.get("Content-Length", "")
-        self._tee.read_until(
-            int(declared)
-            if declared.isascii() and declared.isdigit() and int(declared) <= max_bytes
-            else 1
-        )
+        self._tee.read_until(_declared_length_within(native, max_bytes))
         return b"".join(self._tee.head)[:max_bytes]
+
+
+def _declared_length_within(native: HttpResponseBase, max_bytes: int) -> int:
+    """The declared Content-Length when it is within the cap, else 1."""
+    declared = native.get("Content-Length", "")
+    if not (declared.isascii() and declared.isdigit()):
+        return 1
+    try:
+        length = int(declared)
+    except ValueError:  # digits past the integer-string limit: over any cap
+        return 1
+    return length if length <= max_bytes else 1
 
 
 class DjangoResponseFactory:

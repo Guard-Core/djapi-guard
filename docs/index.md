@@ -313,6 +313,8 @@ def unprotected(request):
     return JsonResponse({"message": "No security checks applied"})
 ```
 
+`all` skips every check, including the banned-IP check, so a banned client reaches the route. Emergency mode stays enforced under `all`.
+
 ___
 
 ## Detection Engine

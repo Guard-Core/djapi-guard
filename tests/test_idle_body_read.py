@@ -214,6 +214,7 @@ def _serve(config: SecurityConfig[SyncGuardRequest]) -> Iterator[int]:
             server.shutdown()
             server.server_close()
             thread.join(timeout=10)
+            assert not thread.is_alive(), thread.name
 
 
 def _raw_post(

@@ -687,7 +687,8 @@ class TestDjangoAPIGuard:
         # fixture that refuses the download is undone.
         refresh = cloud_handler_for(config)._refresh_task
         if refresh is not None:
-            refresh.join()
+            refresh.join(timeout=60)
+            assert not refresh.is_alive(), refresh.name
 
     def test_cloud_ip_refresh_no_providers(self) -> None:
         config = SecurityConfig[SyncGuardRequest](

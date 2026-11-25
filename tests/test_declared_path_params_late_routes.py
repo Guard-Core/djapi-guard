@@ -224,7 +224,8 @@ def test_t_threads_two_threads_and_one_change_warn_once(
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join()
+            thread.join(timeout=60)
+            assert not thread.is_alive(), thread.name
 
     assert failures == []
     assert len(_problems(caplog)) == 1

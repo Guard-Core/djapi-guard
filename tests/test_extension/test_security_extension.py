@@ -419,7 +419,7 @@ def test_blocked_user_agent_pattern() -> None:
         enable_redis=False,
         enable_agent=False,
         enable_penetration_detection=False,
-        blocked_user_agents=[r"[Cc]rawler/\d+\.\d+"],
+        blocked_user_agents=[r"[Cc]rawler/\d{1,8}\.\d{1,8}"],
     )
     middleware = _make_middleware(config)
     factory = RequestFactory()

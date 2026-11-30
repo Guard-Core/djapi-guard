@@ -6,6 +6,8 @@ ___
 Unreleased
 ----------
 
+- **Fixed** - **The telemetry page names the shutdown path that exists.** It said the middleware tears the telemetry pipeline down automatically. It now says the middleware has no shutdown method and that an exit hook registered once per agent flushes and stops the agent at process exit, waiting at most 5 seconds. A test fails when the page names a shutdown method or function the package does not define.
+
 - **Added** - **`manage.py check` flags a urlconf-setting middleware listed after `DjangoAPIGuard`.** With `"djangoapi_guard"` in `INSTALLED_APPS`, the check `djangoapi_guard.E002` (`W002` when `fail_on_misconfiguration=False`) names django-hosts' `HostsRequestMiddleware`, django-subdomains' `SubdomainURLRoutingMiddleware` and the django-tenants tenant middleware when `MIDDLEWARE` lists them after the guard, and says to move them before it. A middleware of your own that sets `request.urlconf` is still caught at the first request.
 
 - **Changed** - **An agent that fails to initialize behaves as in fastapi-guard (release note, behavior change).** A failure now fires the `on_error` hook with the stage `agent_init`, sets `agent_degraded` and shows `"degraded": true` in `agent_stats`, and `agent_strict=True` raises it instead of logging. An unusable agent configuration used to log a warning and continue; it now takes the same path. A missing package logs the install hint `pip install "djapi-guard[agent]"`. `agent_stats` carries a `degraded` key in every state.

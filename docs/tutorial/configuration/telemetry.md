@@ -9,7 +9,7 @@ description: OpenTelemetry, Logfire, and event/metric/log muting for DjangoAPI G
 
 DjangoAPI Guard emits security events and request metrics through a composable telemetry pipeline provided by [guard-core](https://github.com/Guard-Core/guard-core). Events can be muted, metrics can be muted, individual security-check logs can be muted, and exports to OpenTelemetry and Logfire are opt-in.
 
-The middleware installs and tears down the telemetry pipeline automatically - you only set fields on `GUARD_SECURITY_CONFIG`.
+The middleware installs the telemetry pipeline when it initializes. It has no shutdown method: an exit hook registered once per agent flushes and stops the guard agent at process exit, waiting at most 5 seconds. You only set fields on `GUARD_SECURITY_CONFIG`.
 
 ## Two-tier model
 

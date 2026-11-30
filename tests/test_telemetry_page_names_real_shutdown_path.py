@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+
 from djangoapi_guard import DjangoAPIGuard
 
 PAGE = Path(__file__).resolve().parents[1] / "docs/tutorial/configuration/telemetry.md"

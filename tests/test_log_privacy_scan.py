@@ -44,52 +44,71 @@ _REQUEST_DATA = re.compile(
 )
 
 # Every non-literal log argument of the package: the file, the enclosing function and
-# the argument as written, with what it holds. A new one fails the test until
-# someone reads it and adds it here.
+# the data leaves of the argument (see ``_leaves``), with what it holds. A new one
+# fails the test until someone reads it and adds it here.
 _TODAYS_ARGUMENTS = {
     ("_agent_exit.py|_stop_agent_within|seconds"): "a duration in seconds",
     (
         "_agent_exit.py|stop|error"
     ): "the exception of a Redis or agent start-up or shutdown step",
     (
-        '_declared_path_params.py|report_declared_path_params|"; ".join(problems)'
+        "_declared_path_params.py|report_declared_path_pa"
+        "rams|'; '.join; '; '.join(problems); declared_pa"
+        "th_param_problems; declared_path_param_problems("
+        "guard_decorator); guard_decorator"
     ): "configuration problems that guard-core worded",
     (
-        '_urlconf_tracking.py|_name_unlisted_urlconf|", ".join(unchecked)'
+        "_urlconf_tracking.py|_name_unlisted_urlconf|', '"
+        ".join; ', '.join(unchecked); List()"
     ): "a view, route or decorator name from the application's code",
     (
         "_urlconf_tracking.py|_name_unlisted_urlconf|name"
     ): "a view, route or decorator name from the application's code",
     (
-        'middleware.py|_build_security_pipeline|f"Securit'
-        "y pipeline initialized with {len(pipeline)} chec"
-        'ks: " f"{pipeline.get_check_names()}"'
+        "middleware.py|_build_security_pipeline|build_def"
+        "ault_pipeline; build_default_pipeline(self); len"
+        "; len(pipeline); pipeline; pipeline.get_check_na"
+        "mes; pipeline.get_check_names()"
     ): "the number and the names of the checks",
     (
-        "middleware.py|_ensure_handlers_initialized|e"
+        "middleware.py|_ensure_handlers_initialized|self."
+        "_initialize_handlers_once; self._initialize_hand"
+        "lers_once()"
     ): "the exception of a Redis or agent start-up or shutdown step",
     (
-        'middleware.py|_find_decorator_ambiguity|" Every '
-        'request is refused until this is fixed." if self'
-        '.config.fail_on_misconfiguration else " fail_on_'
-        'misconfiguration=False keeps serving with " "the'
-        ' decorator already in use."'
+        "middleware.py|_find_decorator_ambiguity|IfExp(se"
+        "lf.config.fail_on_misconfiguration, ' Every requ"
+        "est is refused until this is fixed.', ' fail_on_"
+        "misconfiguration=False keeps serving with the de"
+        "corator already in use.'); alive_decorators; ali"
+        "ve_decorators(); ambiguity_message; ambiguity_me"
+        "ssage(alive); self.config; self.config.fail_on_m"
+        "isconfiguration"
     ): "a start-up message worded from decorator and route names",
     (
-        "middleware.py|_find_decorator_ambiguity|message"
+        "middleware.py|_find_decorator_ambiguity|alive_de"
+        "corators; alive_decorators(); ambiguity_message;"
+        " ambiguity_message(alive)"
     ): "a start-up message worded from decorator and route names",
     (
         "middleware.py|_warn_once_decorators_in_several_p"
-        'laces|getattr(view, "__qualname__", view)'
+        "laces|', '.join; ', '.join(GeneratorExp(place, c"
+        "omprehension(Tuple(place, _), route_ids))); Gene"
+        "ratorExp(place, comprehension(Tuple(place, _), r"
+        "oute_ids)); Tuple(place, _); _; comprehension(Tu"
+        "ple(place, _), route_ids); place; route_ids"
     ): "a view, route or decorator name from the application's code",
     (
-        "middleware.py|_warn_once_decorators_in_several_places|places"
+        "middleware.py|_warn_once_decorators_in_several_p"
+        "laces|getattr; getattr(view, '__qualname__', vie"
+        "w); view"
     ): "a view, route or decorator name from the application's code",
     (
-        "middleware.py|_warn_once_decorators_in_several_places|route_ids[0][0]"
+        "middleware.py|_warn_once_decorators_in_several_p"
+        "laces|route_ids; route_ids[0]; route_ids[0][0]"
     ): "a view, route or decorator name from the application's code",
     (
-        "middleware.py|process_view|message"
+        "middleware.py|process_view|getattr; getattr(request, 'urlconf', None); request"
     ): "a start-up message worded from decorator and route names",
 }
 
@@ -165,6 +184,108 @@ def _fed_names(function: ast.AST) -> set[str]:
     return fed
 
 
+def _render(node: ast.AST) -> str:
+    """One node as text, the same on every interpreter (``ast.unparse`` is not)."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Constant):
+        return repr(node.value)
+    if isinstance(node, ast.Attribute):
+        return f"{_render(node.value)}.{node.attr}"
+    if isinstance(node, ast.Subscript):
+        return f"{_render(node.value)}[{_render(node.slice)}]"
+    if isinstance(node, ast.Call):
+        given = [_render(a) for a in node.args]
+        given += [f"{k.arg}={_render(k.value)}" for k in node.keywords]
+        return f"{_render(node.func)}({', '.join(given)})"
+    if isinstance(node, ast.JoinedStr):
+        parts = (
+            _render(v.value) for v in node.values if isinstance(v, ast.FormattedValue)
+        )
+        return f"f({', '.join(parts)})"
+    children = (
+        _render(c)
+        for c in ast.iter_child_nodes(node)
+        if not isinstance(c, ast.expr_context)
+    )
+    return f"{type(node).__name__}({', '.join(children)})"
+
+
+def _local_values(function: ast.AST) -> dict[str, list[ast.expr]]:
+    values: dict[str, list[ast.expr]] = {}
+    for node in _own_nodes(function):
+        pairs: list[tuple[list[ast.expr], ast.expr]] = []
+        if isinstance(node, ast.Assign):
+            pairs = [(node.targets, node.value)]
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)) and node.value:
+            pairs = [([node.target], node.value)]
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            pairs = [([node.target], node.iter)]
+        elif isinstance(node, ast.NamedExpr):
+            pairs = [([node.target], node.value)]
+        for targets, value in pairs:
+            for target in targets:
+                for name in ast.walk(target):
+                    if isinstance(name, ast.Name):
+                        values.setdefault(name.id, []).append(value)
+    return values
+
+
+def _leaves(
+    node: ast.AST, values: dict[str, list[ast.expr]], resolving: frozenset[str]
+) -> set[str]:
+    """The data an argument is built from: the names (resolved through the local
+    assignments of the function, transitively), attributes, calls and subscripts it
+    holds; the literal parts of a message are dropped."""
+    if isinstance(node, ast.Constant):
+        return set()
+    if isinstance(node, ast.Name):
+        if node.id in values and node.id not in resolving:
+            return {
+                leaf
+                for value in values[node.id]
+                for leaf in _leaves(value, values, resolving | {node.id})
+            }
+        return set() if node.id in {"self", "cls"} else {node.id}
+    own = (
+        set()
+        if isinstance(node, (ast.JoinedStr, ast.FormattedValue))
+        else {_render(node)}
+    )
+    return own.union(
+        *(
+            _leaves(child, values, resolving)
+            for child in ast.iter_child_nodes(node)
+            if not isinstance(child, ast.expr_context)
+        )
+    )
+
+
+def _is_constant_text(node: ast.expr) -> bool:
+    if isinstance(node, ast.JoinedStr):
+        return not any(isinstance(v, ast.FormattedValue) for v in node.values)
+    return isinstance(node, ast.Constant)
+
+
+def argument_keys(source: str, relative: str) -> set[str]:
+    """``file|function|data leaves`` of every non-literal log argument."""
+    tree = ast.parse(source)
+    keys = set()
+    for function in ast.walk(tree):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        values = _local_values(function)
+        for node in _own_nodes(function):
+            if not isinstance(node, ast.Call):
+                continue
+            for argument in _arguments(node):
+                if _is_constant_text(argument):
+                    continue
+                leaves = "; ".join(sorted(_leaves(argument, values, frozenset())))
+                keys.add(f"{relative}|{function.name}|{leaves or '<constant>'}")
+    return keys
+
+
 def _shown(source: str, node: ast.expr) -> str:
     return " ".join((ast.get_source_segment(source, node) or ast.unparse(node)).split())
 
@@ -216,17 +337,22 @@ def test_no_log_call_of_the_adapter_prints_request_data_outside_a_helper() -> No
 
 def test_every_log_argument_of_the_adapter_is_one_of_todays() -> None:
     keys = {
-        f"{relative}|{function}|{_shown(source, argument)}"
+        key
         for relative, source in _package_sources().items()
-        for function, _, argument, _ in _log_arguments(source)
-        if not isinstance(argument, ast.Constant)
-        and not (
-            isinstance(argument, ast.JoinedStr)
-            and not any(isinstance(v, ast.FormattedValue) for v in argument.values)
-        )
+        for key in argument_keys(source, relative)
     }
     assert sorted(keys - set(_TODAYS_ARGUMENTS)) == []
     assert sorted(set(_TODAYS_ARGUMENTS) - keys) == []
+
+
+def test_rewording_a_message_keeps_its_key_and_a_new_data_source_changes_it() -> None:
+    shape = "def f(x, request):\n    message = f'{}'\n    logger.warning(message)\n"
+    before = shape.format("bad {x}")
+    reworded = shape.format("a different {x} text")
+    wider = shape.format('bad {x} {request.headers["x-secret"]}')
+
+    assert argument_keys(before, "m.py") == argument_keys(reworded, "m.py")
+    assert argument_keys(before, "m.py") != argument_keys(wider, "m.py")
 
 
 _PLANTS = {
